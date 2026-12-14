@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir .
 COPY --from=frontend /src/dist ./frontend
 
 # Standard-Einstellungen im Container (siehe backend/wrapped/config.py).
-# Der geheime Schlüssel kommt NICHT hierher, sondern aus der .env der Compose-Datei.
+# Der geheime Schlüssel steht NICHT hier: Er entsteht beim ersten Start in /data/.secret.
 ENV WRAPPED_NAVIDROME_DB=/navidrome/navidrome.db \
     WRAPPED_DATA=/data \
     WRAPPED_MUSIC_DIR=/music \

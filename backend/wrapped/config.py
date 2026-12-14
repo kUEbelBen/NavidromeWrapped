@@ -6,6 +6,7 @@ Fehlt eine Variable, gilt der Standardwert, und der passt für den Container.
 """
 
 import os
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,3 +54,23 @@ def load_settings() -> Settings:
         music_dir=Path(os.environ.get("WRAPPED_MUSIC_DIR", "/music")),
         frontend_dir=Path(os.environ["WRAPPED_FRONTEND"]) if os.environ.get("WRAPPED_FRONTEND") else None,
     )
+
+
+def session_secret(settings: Settings) -> str:
+    """Schlüssel für das Sitzungs-Cookie.
+
+    Steht WRAPPED_SECRET in der Umgebung, gilt der. Sonst wird beim ersten Start
+    ein zufälliger Schlüssel erzeugt und im Datenordner gespeichert (.secret),
+    damit Anmeldungen einen Neustart überstehen. So muss niemand selbst einen
+    Schlüssel ausdenken.
+    """
+    if settings.secret:
+        return settings.secret
+    path = settings.data_dir / ".secret"
+    if path.exists():
+        return path.read_text().strip()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    secret = secrets.token_urlsafe(32)
+    path.write_text(secret + "\n")
+    path.chmod(0o600)  # nur der Besitzer darf ihn lesen
+    return secret

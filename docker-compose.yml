@@ -1,33 +1,29 @@
-# Navidrome Wrapped
-#   Einstellungen:  .env neben dieser Datei (Vorlage: .env.example)
-#   Starten:        docker compose up -d
-#   Aktualisieren:  docker compose pull && docker compose up -d
-#   Log ansehen:    docker logs -f wrapped
-#
-# Das Image baut GitHub automatisch aus diesem Repository.
-# Selbst bauen (zum Entwickeln): siehe docker-compose.build.yml
+# Beispiel: Navidrome und Navidrome Wrapped zusammen.
+# Läuft Navidrome bei dir schon, kopierst du nur den Block "wrapped" in deine
+# bestehende docker-compose.yml und passt die Pfade an.
 services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    user: "1000:1000"
+    ports:
+      - "4533:4533"
+    restart: unless-stopped
+    volumes:
+      - /pfad/zu/navidrome/data:/data
+      - /pfad/zu/musik:/music:ro
+
   wrapped:
     image: ghcr.io/kuebelben/navidrome-wrapped:latest
     container_name: wrapped
-    user: "${WRAPPED_UID:-1000}:${WRAPPED_GID:-1000}"
-    restart: unless-stopped
+    user: "1000:1000"            # derselbe Benutzer wie bei Navidrome
     ports:
-      - "${WRAPPED_PORT:-8090}:8090"
-    environment:
-      WRAPPED_SECRET: ${WRAPPED_SECRET:?WRAPPED_SECRET fehlt in .env}
-      WRAPPED_NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
-      WRAPPED_TIMEZONE: ${WRAPPED_TIMEZONE:-Europe/Berlin}
+      - "8090:8090"
+    restart: unless-stopped
     volumes:
-      # Navidrome nur lesen
-      - ${NAVIDROME_DATA:?NAVIDROME_DATA fehlt in .env}:/navidrome:ro
-      - ${NAVIDROME_MUSIC:?NAVIDROME_MUSIC fehlt in .env}:/music:ro
-      # Eigene Daten: Rückblicke, Cover, Hörproben
-      - ${WRAPPED_DATA:?WRAPPED_DATA fehlt in .env}:/data
-    networks: [default, navidrome]
-
-networks:
-  # Das Netzwerk, in dem Navidrome läuft
-  navidrome:
-    name: ${NAVIDROME_NETWORK:-navidrome_default}
-    external: true
+      - /pfad/zu/navidrome/data:/navidrome:ro   # Navidromes Datenordner, nur lesen
+      - /pfad/zu/musik:/music:ro                # Musik, nur lesen (Cover, Hörproben)
+      - /pfad/zu/wrapped:/data                  # eigene Daten, vorher anlegen
+    # environment:
+    #   WRAPPED_TIMEZONE: Europe/Berlin                # Standard
+    #   WRAPPED_NAVIDROME_URL: http://navidrome:4533   # Standard

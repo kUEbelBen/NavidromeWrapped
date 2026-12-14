@@ -299,3 +299,17 @@ def test_login_over_https_sets_a_secure_cookie(client: TestClient, monkeypatch: 
     http = TestClient(client.app, base_url="http://testserver")
     assert "secure" not in login(http).headers["set-cookie"].lower()
 
+
+def test_secret_is_created_once_and_kept(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    from wrapped import api
+    from wrapped.config import session_secret
+
+    settings = replace(api.settings, secret=None, data_dir=tmp_path / "daten")
+    first = session_secret(settings)
+    assert len(first) >= 32
+    assert (tmp_path / "daten" / ".secret").stat().st_mode & 0o777 == 0o600
+    assert session_secret(settings) == first  # beim nächsten Start derselbe
+    assert session_secret(replace(settings, secret="aus-der-umgebung")) == "aus-der-umgebung"
+

@@ -15,9 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import api, schedule
-
-if not api.settings.secret:
-    raise RuntimeError("WRAPPED_SECRET fehlt")
+from .config import session_secret
 
 # Unsere Meldungen (Jahreslauf, fehlende Cover …) im Log von uvicorn bzw. Docker zeigen.
 logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -45,7 +43,7 @@ app = FastAPI(
 # es (neu unterschrieben) zurück.
 app.add_middleware(
     SessionMiddleware,
-    secret_key=api.settings.secret,
+    secret_key=session_secret(api.settings),
     session_cookie="wrapped_session",
     max_age=30 * 24 * 60 * 60,  # 30 Tage, in Sekunden
     path="/",

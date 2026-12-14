@@ -15,27 +15,32 @@ Ein Jahresrückblick im Stil von „Spotify Wrapped“ für deinen eigenen [Navi
 
 ## Installation
 
-Das fertige Image baut GitHub automatisch, du musst nichts selbst bauen oder den Code herunterladen.
+Wie bei Navidrome: Einen Block in deine `docker-compose.yml` kopieren, Pfade anpassen, starten.
 
-1. Einen Ordner anlegen und die zwei Dateien herunterladen:
-   ```bash
-   mkdir navidrome-wrapped && cd navidrome-wrapped
-   curl -fsSLO https://raw.githubusercontent.com/kUEbelBen/NavidromeWrapped/main/docker-compose.yml
-   curl -fsSL https://raw.githubusercontent.com/kUEbelBen/NavidromeWrapped/main/.env.example -o .env
+1. Diesen Block in die `docker-compose.yml` einfügen, in der auch Navidrome steht (unter `services:`), und die Pfade anpassen. Die ersten beiden Pfade sind dieselben wie bei Navidrome:
+   ```yaml
+     wrapped:
+       image: ghcr.io/kuebelben/navidrome-wrapped:latest
+       container_name: wrapped
+       user: "1000:1000"
+       ports:
+         - "8090:8090"
+       restart: unless-stopped
+       volumes:
+         - /pfad/zu/navidrome/data:/navidrome:ro
+         - /pfad/zu/musik:/music:ro
+         - /pfad/zu/wrapped:/data
    ```
-2. In der `.env` die Pfade anpassen und einen geheimen Schlüssel eintragen. Den Schlüssel erzeugst du mit:
+   Ein vollständiges Beispiel mit Navidrome steht in [`docker-compose.yml`](docker-compose.yml).
+2. Den Ordner für die eigenen Daten anlegen (sonst legt Docker ihn für root an, und der Dienst darf nicht hineinschreiben):
    ```bash
-   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   mkdir -p /pfad/zu/wrapped
    ```
-3. Den Ordner aus `WRAPPED_DATA` anlegen, er muss dem Benutzer aus `WRAPPED_UID` gehören (Standard 1000):
-   ```bash
-   mkdir -p /pfad/zu/wrapped-daten
-   ```
-4. Starten:
+3. Starten:
    ```bash
    docker compose up -d
    ```
-5. Im Browser `http://<adresse-des-servers>:8090` öffnen und mit dem Navidrome-Konto anmelden.
+4. Im Browser `http://<adresse-des-servers>:8090` öffnen und mit dem Navidrome-Konto anmelden.
 
 Beim ersten Start erstellt der Dienst die Rückblicke im Hintergrund, das kann ein bis zwei Minuten dauern. Fortschritt und Fehler zeigt `docker logs -f wrapped`.
 
@@ -49,7 +54,15 @@ docker compose pull && docker compose up -d
 
 ## Einstellungen
 
-Alle Einstellungen stehen mit Erklärung in [`.env.example`](.env.example). Pflicht sind `WRAPPED_SECRET`, `NAVIDROME_DATA`, `NAVIDROME_MUSIC` und `WRAPPED_DATA`.
+Normalerweise ist nichts weiter nötig. Optional unter `environment:`:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `WRAPPED_TIMEZONE` | `Europe/Berlin` | Zeitzone, bestimmt Jahresanfang und -ende |
+| `WRAPPED_NAVIDROME_URL` | `http://navidrome:4533` | Adresse von Navidrome für die Anmeldung |
+| `WRAPPED_SECRET` | wird erzeugt | Schlüssel für das Anmelde-Cookie; ohne Angabe entsteht beim ersten Start einer in `/data/.secret` |
+
+Läuft Navidrome in einer anderen Compose-Datei, muss der Container zusätzlich in Navidromes Netzwerk (z. B. `navidrome_default`).
 
 Die Seite läuft über http und ist für das Heimnetz gedacht. Wer sie von außen erreichbar machen will, sollte einen https-Proxy davor setzen; das Anmelde-Cookie wird dann automatisch auf „nur über https“ gestellt.
 
@@ -78,10 +91,11 @@ docker exec wrapped python -m wrapped nightly
 
 Im Container baut Docker das Frontend und das Backend liefert die fertige Seite mit aus.
 
-Das Image aus dem eigenen Code bauen und starten (statt das fertige von GitHub zu laden):
+Das Image aus dem eigenen Code bauen (ersetzt lokal das fertige von GitHub, bis zum nächsten `docker compose pull`):
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+docker build -t ghcr.io/kuebelben/navidrome-wrapped:latest .
 ```
+Danach im Ordner mit der Compose-Datei `docker compose up -d wrapped`.
 Bei jedem Push auf `main` baut GitHub Actions das Image für amd64 und arm64 neu und legt es unter `ghcr.io/kuebelben/navidrome-wrapped` ab.
 
 ## Lizenz
