@@ -64,15 +64,13 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
     const preview = songs[i].preview
     return preview ? { preview, title: songs[i].title, artist: artistNames(snapshot, i) } : null
   }
-  // Erster Song mit Hörprobe aus einer Rangliste (meistgehörte zuerst)
-  const firstTrack = (indices: number[]) =>
-    indices.map(track).find((x): x is Track => x !== null) ?? null
-  // Bis zu fünf passende Songs mit Hörprobe, als Auswahl für den Musikplan
+  // Bis zu acht passende Songs mit Hörprobe (meistgehörte zuerst), als Auswahl
+  // für den Musikplan
   const choices = (indices: number[]) =>
     indices
       .map(track)
       .filter((x): x is Track => x !== null)
-      .slice(0, 5)
+      .slice(0, 8)
   const ranked = (keep: (s: (typeof tops.songs)[number]) => boolean) =>
     choices(tops.songs.filter(keep).map((s) => s.index))
   const last = stats.last
@@ -96,8 +94,8 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
       accent: A.vio,
       view: Intro,
       props: { name },
-      // Auf Wunsch von Anfang an Musik: der meistgehörte Song mit Hörprobe
-      audio: tops.songs.map((s) => track(s.index)).find((x) => x !== null) ?? null,
+      // Kein eigener Song: Der Musikplan nimmt einen, der später nicht als
+      // fester Song kommt (sonst liefe z. B. Platz 1 schon am Anfang).
     }),
   )
 
@@ -291,7 +289,7 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
           title: `Du hast Musik aus ${num(genres.count)} Genres gehört`,
           text: ['Wird einem bei so viel Hin und Her nicht schwindelig?'],
         },
-        audio: firstTrack(GN[0]?.songs ?? []),
+        audio: choices(GN[0]?.songs ?? []),
       }),
       card({
         key: 'genres',
@@ -304,7 +302,7 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
           })),
         },
         // Die Karte wechselt selbst den Song (pro Genre); sie beginnt mit diesem
-        audio: firstTrack(GN[0]?.songs ?? []),
+        audio: choices(GN[0]?.songs ?? []),
         sheet: sheet(`TOP ${Math.min(10, GN.length)}`, () => ({
           title: 'Top-Genres',
           sub: P,
@@ -618,7 +616,8 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
             days: a.days,
             topSong: { title: title(a.topSong), image: cover(a.topSong) },
           },
-          audio: track(a.topSong),
+          // Ein Song des Künstlers, der in der Story noch nicht lief
+          audio: ranked((s) => s.song.artists.includes(a.index)),
         }),
       )
     }
@@ -628,7 +627,7 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
         accent: A.vio,
         view: Podium,
         props: { artists: TA.map((a) => ({ name: a.artist.name, image: a.artist.image })) },
-        audio: track(TA[0].topSong),
+        audio: ranked((s) => s.song.artists.includes(TA[0].index)),
         sheet: sheet('TOP 20', () => ({
           title: 'Top-Künstler',
           sub: P,
@@ -717,7 +716,6 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
       accent: A.lime,
       view: Outro,
       props: { year },
-      audio: choices(topSongs.map((s) => s.index)),
     }),
     card({
       key: 'summary',
@@ -733,7 +731,7 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
         topValue: GN[0]?.name ?? tops.albums[0]?.album.name ?? '–',
       },
       last: true,
-      audio: firstTrack(topSongs.map((s) => s.index)),
+      audio: choices(topSongs.map((s) => s.index)),
     }),
   )
 
@@ -742,7 +740,21 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
     L.map((c) => c.audio),
     fillerTracks(stats),
   )
-  return L.map((c, i) => ({ ...c, audio: plan[i].track, filler: plan[i].filler }))
+  return L.map((c, i) => {
+    const audio = plan[i].track
+    // Die Genre-Karte spielt ihre Songs selbst ab. Damit sie mit dem Song der
+    // Überleitung davor weitermacht, kommt der geplante Song beim ersten Genre
+    // nach vorn.
+    if (c.key === 'genres' && audio) {
+      const genres = c.props.genres as { name: string; tracks: Track[] }[]
+      const [first, ...rest] = genres
+      if (first) {
+        const tracks = [audio, ...first.tracks.filter((x) => x.preview !== audio.preview)]
+        c = { ...c, props: { ...c.props, genres: [{ ...first, tracks }, ...rest] } }
+      }
+    }
+    return { ...c, audio, filler: plan[i].filler }
+  })
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
@@ -753,7 +765,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
  * Jedes zweite Stück wird fett.
  */
 /** Ersatz-Songs für Karten ohne eigenen Song: die meistgehörten mit Hörprobe. */
-export function fillerTracks(stats: WrappedStats, n = 12): Track[] {
+export function fillerTracks(stats: WrappedStats, n = 40): Track[] {
   const { snapshot } = stats
   const out: Track[] = []
   for (const s of stats.tops.songs) {

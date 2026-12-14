@@ -9,35 +9,47 @@ const names = (plan: ReturnType<typeof planMusic>) => plan.map((s) => s.track?.p
 describe('planMusic', () => {
   const fillers = [t('F1'), t('F2'), t('F3')]
 
-  it('lässt einen Song höchstens drei Karten laufen, dann kommt ein Ersatz-Song', () => {
-    const plan = planMusic([t('A'), null, null, null, null], fillers)
-    expect(names(plan)).toEqual(['A', 'A', 'A', 'F1', 'F1'])
-    expect(plan.map((s) => s.filler)).toEqual([false, true, true, true, true])
+  it('spielt feste Songs genau so, wie die Karten sie zeigen', () => {
+    expect(names(planMusic([t('A'), t('B'), t('A')], fillers))).toEqual(['A', 'B', 'A'])
   })
 
-  it('nimmt keinen Ersatz-Song, der auf den nächsten Song-Karten kommt', () => {
-    const plan = planMusic([null, t('F1'), t('F2')], fillers)
-    expect(names(plan)).toEqual(['F3', 'F1', 'F2'])
+  it('verlängert bei einer einzelnen Lücke den Song davor', () => {
+    const plan = planMusic([t('A'), null, t('B')], fillers)
+    expect(names(plan)).toEqual(['A', 'A', 'B'])
+    expect(plan.map((s) => s.filler)).toEqual([false, true, false])
   })
 
-  it('wählt aus einer Auswahl einen anderen Song, wenn der laufende schon lange läuft', () => {
-    const plan = planMusic([t('A'), t('A'), t('A'), [t('A'), t('B')], [t('A'), t('B')]], fillers)
-    expect(names(plan)).toEqual(['A', 'A', 'A', 'B', 'B'])
+  it('spielt in einer längeren Lücke einen anderen Song, der noch nicht lief', () => {
+    const plan = planMusic([t('F1'), null, null, t('B')], fillers)
+    expect(names(plan)).toEqual(['F1', 'F2', 'F2', 'B'])
   })
 
-  it('lässt den laufenden Song weiterlaufen, wenn er zur Auswahl passt', () => {
-    const plan = planMusic([t('B'), [t('A'), t('B')]], fillers)
-    expect(names(plan)).toEqual(['B', 'B'])
+  it('nimmt in einer Lücke keinen Song, der später als fester Song kommt', () => {
+    const plan = planMusic([null, null, t('X'), t('F1'), t('F2')], fillers)
+    expect(names(plan)).toEqual(['F3', 'F3', 'X', 'F1', 'F2'])
+  })
+
+  it('wechselt in einer sehr langen Lücke nach drei Karten', () => {
+    expect(names(planMusic([null, null, null, null], fillers))).toEqual(['F1', 'F1', 'F1', 'F2'])
+  })
+
+  it('nimmt aus einer Auswahl einen Song, der noch nicht lief', () => {
+    const plan = planMusic([t('A'), [t('A'), t('B'), t('C')], [t('B'), t('D')]], fillers)
+    expect(names(plan)).toEqual(['A', 'B', 'D'])
+  })
+
+  it('lässt den Song weiterlaufen, wenn die Karte davor dieselbe Auswahl hat', () => {
+    const pick = [t('A'), t('B')]
+    expect(names(planMusic([pick, pick], fillers))).toEqual(['A', 'A'])
+  })
+
+  it('meidet in einer Auswahl Songs, die später fest kommen', () => {
+    expect(names(planMusic([[t('A'), t('B')], t('A')], fillers))).toEqual(['B', 'A'])
   })
 
   it('ist bei gleicher Eingabe immer gleich', () => {
-    const own = [t('A'), null, null, null, t('B'), null, null, null, null]
+    const own = [t('A'), null, null, null, t('B'), null, [t('A'), t('C')], null, null]
     expect(names(planMusic(own, fillers))).toEqual(names(planMusic(own, fillers)))
-  })
-
-  it('zählt eine eigene Karte mit demselben Song weiter', () => {
-    const plan = planMusic([t('A'), null, t('A'), null], fillers)
-    expect(names(plan)).toEqual(['A', 'A', 'A', 'F1'])
   })
 
   it('bleibt still, wenn es keine Songs gibt', () => {

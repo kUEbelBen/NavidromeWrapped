@@ -23,3 +23,33 @@ describe('rankLine', () => {
     )
   })
 })
+
+describe('buildDeck', () => {
+  it('lässt auf der Genre-Karte den Song der Überleitung weiterlaufen', async () => {
+    const { buildDeck } = await import('./deck')
+    const { computeStats } = await import('../stats')
+    const { repeat, snapshot, song } = await import('../stats/fixture')
+    // A ist Platz 1 (kommt im Countdown fest), B gehört zum selben Genre
+    const snap = snapshot({
+      songs: [
+        song('A', { genres: ['Pop'], preview: 'a/a' }),
+        song('B', { genres: ['Pop'], preview: 'a/b' }),
+        song('C', { genres: ['Rock'], preview: 'a/c' }),
+        song('D', { genres: ['Jazz'], preview: 'a/d' }),
+      ],
+      plays: [
+        ...repeat(0, 30, '2026-03-01T10:00:00Z'),
+        ...repeat(1, 20, '2026-04-01T10:00:00Z'),
+        ...repeat(2, 10, '2026-05-01T10:00:00Z'),
+        ...repeat(3, 5, '2026-06-01T10:00:00Z'),
+      ],
+    })
+    const deck = buildDeck(computeStats(snap))
+    const intro = deck.find((c) => c.key === 'genresIntro')!
+    const genres = deck.find((c) => c.key === 'genres')!
+    const first = (genres.props.genres as { tracks: { preview: string }[] }[])[0]
+    expect(intro.audio).toMatchObject({ preview: 'a/b' }) // nicht A, das kommt später fest
+    expect(genres.audio).toEqual(intro.audio)
+    expect(first.tracks.map((x) => x.preview)).toEqual(['a/b', 'a/a'])
+  })
+})
