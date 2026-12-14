@@ -4,7 +4,10 @@
 # Node und node_modules landen dadurch nicht im fertigen Image.
 
 # ── Stufe 1: Frontend bauen ──────────────────────────────────────────────────
-FROM node:26-slim AS frontend
+# --platform=$BUILDPLATFORM: Die fertige Seite ist für jeden Rechner gleich.
+# Deshalb baut GitHub sie nur einmal, direkt auf seinem eigenen Rechner,
+# statt sie für arm64 (Pi) langsam nachzuahmen.
+FROM --platform=$BUILDPLATFORM node:26-slim AS frontend
 WORKDIR /src
 # Erst nur die Paketlisten: Solange sie sich nicht ändern, nimmt Docker die
 # installierten Pakete aus dem Zwischenspeicher und baut schneller.

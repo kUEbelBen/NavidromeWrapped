@@ -15,16 +15,15 @@ Ein Jahresrückblick im Stil von „Spotify Wrapped“ für deinen eigenen [Navi
 
 ## Installation
 
-1. Repository herunterladen:
+Das fertige Image baut GitHub automatisch, du musst nichts selbst bauen oder den Code herunterladen.
+
+1. Einen Ordner anlegen und die zwei Dateien herunterladen:
    ```bash
-   git clone https://github.com/kUEbelBen/NavidromeWrapped.git
-   cd NavidromeWrapped
+   mkdir navidrome-wrapped && cd navidrome-wrapped
+   curl -fsSLO https://raw.githubusercontent.com/kUEbelBen/NavidromeWrapped/main/docker-compose.yml
+   curl -fsSL https://raw.githubusercontent.com/kUEbelBen/NavidromeWrapped/main/.env.example -o .env
    ```
-2. Einstellungen anlegen und anpassen (Pfade, geheimer Schlüssel):
-   ```bash
-   cp .env.example .env
-   ```
-   Den Schlüssel erzeugst du mit:
+2. In der `.env` die Pfade anpassen und einen geheimen Schlüssel eintragen. Den Schlüssel erzeugst du mit:
    ```bash
    python3 -c "import secrets; print(secrets.token_urlsafe(32))"
    ```
@@ -32,15 +31,21 @@ Ein Jahresrückblick im Stil von „Spotify Wrapped“ für deinen eigenen [Navi
    ```bash
    mkdir -p /pfad/zu/wrapped-daten
    ```
-4. Bauen und starten:
+4. Starten:
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
 5. Im Browser `http://<adresse-des-servers>:8090` öffnen und mit dem Navidrome-Konto anmelden.
 
 Beim ersten Start erstellt der Dienst die Rückblicke im Hintergrund, das kann ein bis zwei Minuten dauern. Fortschritt und Fehler zeigt `docker logs -f wrapped`.
 
 Ein Rückblick für das laufende Jahr ist ab dem 1. Dezember sichtbar, frühere Jahre jederzeit.
+
+## Aktualisieren
+
+```bash
+docker compose pull && docker compose up -d
+```
 
 ## Einstellungen
 
@@ -72,6 +77,12 @@ docker exec wrapped python -m wrapped nightly
   Prüfen mit `npm test`, `npm run lint` und `npm run check`. Ändert sich das Datenformat im Backend, erzeugt `npm run types` die TypeScript-Typen neu.
 
 Im Container baut Docker das Frontend und das Backend liefert die fertige Seite mit aus.
+
+Das Image aus dem eigenen Code bauen und starten (statt das fertige von GitHub zu laden):
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+Bei jedem Push auf `main` baut GitHub Actions das Image für amd64 und arm64 neu und legt es unter `ghcr.io/kuebelben/navidrome-wrapped` ab.
 
 ## Lizenz
 

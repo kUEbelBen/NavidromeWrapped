@@ -1,13 +1,15 @@
 # Navidrome Wrapped
-#   Einstellungen:      .env neben dieser Datei (Vorlage: .env.example)
-#   Starten/neu bauen:  docker compose up -d --build
-#   Log ansehen:        docker logs -f wrapped
+#   Einstellungen:  .env neben dieser Datei (Vorlage: .env.example)
+#   Starten:        docker compose up -d
+#   Aktualisieren:  docker compose pull && docker compose up -d
+#   Log ansehen:    docker logs -f wrapped
+#
+# Das Image baut GitHub automatisch aus diesem Repository.
+# Selbst bauen (zum Entwickeln): siehe docker-compose.build.yml
 services:
   wrapped:
-    build: .
-    image: navidrome-wrapped
+    image: ghcr.io/kuebelben/navidrome-wrapped:latest
     container_name: wrapped
-    # Läuft als dieser Benutzer, damit die angelegten Dateien ihm gehören
     user: "${WRAPPED_UID:-1000}:${WRAPPED_GID:-1000}"
     restart: unless-stopped
     ports:
@@ -17,18 +19,15 @@ services:
       WRAPPED_NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
       WRAPPED_TIMEZONE: ${WRAPPED_TIMEZONE:-Europe/Berlin}
     volumes:
-      # Navidromes Datenordner nur lesend: navidrome.db und hochgeladene Playlist-Bilder
+      # Navidrome nur lesen
       - ${NAVIDROME_DATA:?NAVIDROME_DATA fehlt in .env}:/navidrome:ro
-      # Musik nur lesend, für Cover und Hörproben
       - ${NAVIDROME_MUSIC:?NAVIDROME_MUSIC fehlt in .env}:/music:ro
-      # eigene Daten: Schnappschüsse und Medien
+      # Eigene Daten: Rückblicke, Cover, Hörproben
       - ${WRAPPED_DATA:?WRAPPED_DATA fehlt in .env}:/data
-    networks:
-      - default
-      - navidrome  # Login-Prüfung direkt bei Navidrome, nicht übers Internet
+    networks: [default, navidrome]
 
 networks:
+  # Das Netzwerk, in dem Navidrome läuft
   navidrome:
-    # Netzwerk, in dem der Navidrome-Container läuft (docker network ls)
     name: ${NAVIDROME_NETWORK:-navidrome_default}
     external: true

@@ -10,4 +10,5 @@ backend/.env
 wrapped-daten
 prototyp
 .git
+.github
 *.md

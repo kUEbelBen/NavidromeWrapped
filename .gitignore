@@ -16,8 +16,7 @@ __pycache__/
 npm-debug.log*
 
 # Editoren und Betriebssystem (VS Code: nur die empfohlenen Erweiterungen teilen)
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea/
 .DS_Store
 *.sw?
