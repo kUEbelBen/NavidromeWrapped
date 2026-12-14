@@ -107,7 +107,7 @@ describe('wrapped', () => {
 
 describe('mediaUrl', () => {
   it('macht aus Verweisen Adressen', () => {
-    expect(mediaUrl('c/' + 'a'.repeat(32))).toBe(`/medien/cover/${'a'.repeat(32)}.jpg`)
-    expect(mediaUrl('a/' + 'b'.repeat(32))).toBe(`/medien/audio/${'b'.repeat(32)}.mp3`)
+    expect(mediaUrl('c/' + 'a'.repeat(32))).toBe(`/medien/cover/${'a'.repeat(32)}.jpg?v=2`)
+    expect(mediaUrl('a/' + 'b'.repeat(32))).toBe(`/medien/audio/${'b'.repeat(32)}.mp3?v=2`)
   })
 })

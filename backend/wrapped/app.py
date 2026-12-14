@@ -82,15 +82,19 @@ async def private_data_is_not_cached(request: Request, call_next: Callable[[Requ
     Sonst könnte im schlimmsten Fall ein Benutzer die Daten eines anderen sehen.
     """
     response = await call_next(request)
+    # Nur erfolgreiche Antworten lange merken. Ein "nicht gefunden" darf der
+    # Browser nicht ein Jahr behalten, sonst fragt er nie wieder nach, auch
+    # wenn das Cover inzwischen da ist.
+    lasting = response.status_code < 400
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "private, no-store"
     elif request.url.path.startswith("/medien/"):
         # Medien ändern sich nie (der Name ist ihre Prüfsumme). Der eigene Browser darf sie ein Jahr behalten, ein Proxy wegen "private" aber nie.
-        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable" if lasting else "no-store"
     elif request.url.path.startswith("/assets/"):
         # Vite hängt eine Prüfsumme an jeden Dateinamen, der Inhalt ändert sich also
         # nie. Der Browser darf sie ein Jahr behalten.
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if lasting else "no-store"
     else:
         # index.html nie lange merken: Sie verweist auf die aktuellen Dateien.
         response.headers["Cache-Control"] = "no-cache"

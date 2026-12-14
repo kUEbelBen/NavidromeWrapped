@@ -143,7 +143,12 @@ export async function comparison(year: number): Promise<ComparisonEntry[]> {
  * Verweis aus dem Schnappschuss → Adresse der Datei.
  * "c/ab12…" → "/medien/cover/ab12….jpg", "a/ab12…" → ".../audio/ab12….mp3"
  */
+// Wird hochgezählt, wenn Browser alte, gemerkte Antworten für Medien verwerfen
+// sollen (2: früher wurde auch "nicht gefunden" ein Jahr lang gemerkt).
+const MEDIA_VERSION = 2
+
 export function mediaUrl(ref: string): string {
   const [kind, hash] = ref.split('/')
-  return kind === 'c' ? `/medien/cover/${hash}.jpg` : `/medien/audio/${hash}.mp3`
+  const path = kind === 'c' ? `/medien/cover/${hash}.jpg` : `/medien/audio/${hash}.mp3`
+  return `${path}?v=${MEDIA_VERSION}`
 }

@@ -228,7 +228,10 @@ def test_media_is_delivered_and_may_be_kept_by_the_browser(client: TestClient) -
 )
 def test_media_rejects_anything_unexpected(client: TestClient, path: str) -> None:
     login(client)
-    assert client.get(path).status_code in (404, 422)
+    response = client.get(path)
+    assert response.status_code in (404, 422)
+    # Ein Fehler darf nicht gemerkt werden, sonst fragt der Browser nie wieder nach
+    assert response.headers["Cache-Control"] == "no-store"
 
 
 # ── Seite ausliefern (StaticFiles, nur im Container) ─────────────────────────
@@ -256,7 +259,9 @@ def test_frontend_is_served_with_fitting_cache_rules(frontend: TestClient) -> No
     assert asset.status_code == 200
     assert "immutable" in asset.headers["cache-control"]
 
-    assert frontend.get("/assets/fehlt.js").status_code == 404
+    missing = frontend.get("/assets/fehlt.js")
+    assert missing.status_code == 404
+    assert missing.headers["Cache-Control"] == "no-store"
     assert frontend.get("/../pyproject.toml").status_code == 404
 
 
