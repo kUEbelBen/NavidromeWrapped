@@ -6,7 +6,6 @@
   import type { CardApi } from '../story/card'
   import Bg from './Bg.svelte'
   import { blobs, RIB } from './backdrop'
-  import { clamp } from './motion'
 
   let {
     t,
@@ -27,15 +26,21 @@
   ]
 
   // Der Genre-Wechsel hat seine eigene Uhr (Versatz goff), der Balken bleibt unberührt.
+  // Nach dem letzten Genre geht es wieder beim ersten los.
   let goff = $state(0)
-  let si = $state(0)
-  const gi = $derived(clamp(Math.floor((t - goff) / GT), 0, genres.length - 1))
+  // slot zählt die Genre-Abschnitte durch (auch über die Runde hinaus),
+  // gi ist das Genre dazu
+  const slot = $derived(Math.floor(Math.max(0, t - goff) / GT))
+  const gi = $derived(slot % genres.length)
+  // Durch Antippen gewählter Song: gilt nur für diesen einen Abschnitt. Kommt
+  // ein Genre (wieder) von selbst dran, beginnt es mit seinem ersten Song.
+  let pick = $state({ slot: 0, song: 0 })
 
   // Beim Betreten von vorn beginnen
   $effect(() => {
     if (active) {
       goff = 0
-      si = 0
+      pick = { slot: 0, song: 0 }
     }
   })
 
@@ -43,15 +48,18 @@
     if (!active) return
     api.accent(GC[gi])
     const list = genres[gi].tracks
-    if (list.length) api.play(list[si % list.length])
+    const song = pick.slot === slot ? pick.song : 0
+    if (list.length) api.play(list[song % list.length])
   })
 
+  // Jeder Klick startet die Uhr des Genres neu, damit nicht gleich danach
+  // das nächste Genre kommt
   function tap(i: number) {
-    if (i === gi) si++
-    else {
-      goff = t - i * GT
-      si = 0
-    }
+    // Aktives Genre angetippt: nächster Song; anderes Genre: dessen erster
+    const playing = pick.slot === slot ? pick.song : 0
+    const song = i === gi ? playing + 1 : 0
+    goff = t - i * GT
+    pick = { slot: i, song }
   }
 </script>
 

@@ -744,14 +744,18 @@ export function buildDeck(stats: WrappedStats, peers: ComparisonEntry[] = []): C
     const audio = plan[i].track
     // Die Genre-Karte spielt ihre Songs selbst ab. Damit sie mit dem Song der
     // Überleitung davor weitermacht, kommt der geplante Song beim ersten Genre
-    // nach vorn.
-    if (c.key === 'genres' && audio) {
-      const genres = c.props.genres as { name: string; tracks: Track[] }[]
-      const [first, ...rest] = genres
-      if (first) {
-        const tracks = [audio, ...first.tracks.filter((x) => x.preview !== audio.preview)]
-        c = { ...c, props: { ...c.props, genres: [{ ...first, tracks }, ...rest] } }
-      }
+    // nach vorn. Jedes weitere Genre beginnt mit einem Song, mit dem noch kein
+    // Genre davor begonnen hat (ein Song kann zu mehreren Genres gehören).
+    if (c.key === 'genres') {
+      const used = new Set<string>()
+      const genres = (c.props.genres as { name: string; tracks: Track[] }[]).map((g, k) => {
+        const start =
+          (k === 0 && audio) || g.tracks.find((x) => !used.has(x.preview)) || g.tracks[0]
+        if (!start) return g
+        used.add(start.preview)
+        return { ...g, tracks: [start, ...g.tracks.filter((x) => x.preview !== start.preview)] }
+      })
+      c = { ...c, props: { ...c.props, genres } }
     }
     return { ...c, audio, filler: plan[i].filler }
   })

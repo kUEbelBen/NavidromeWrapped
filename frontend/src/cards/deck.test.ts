@@ -52,4 +52,28 @@ describe('buildDeck', () => {
     expect(genres.audio).toEqual(intro.audio)
     expect(first.tracks.map((x) => x.preview)).toEqual(['a/b', 'a/a'])
   })
+
+  it('lässt kein Genre mit demselben Song anfangen wie ein Genre davor', async () => {
+    const { buildDeck } = await import('./deck')
+    const { computeStats } = await import('../stats')
+    const { repeat, snapshot, song } = await import('../stats/fixture')
+    // A gehört zu Pop und Dance, B nur zu Dance
+    const snap = snapshot({
+      songs: [
+        song('A', { genres: ['Pop', 'Dance'], preview: 'a/a' }),
+        song('B', { genres: ['Dance'], preview: 'a/b' }),
+        song('C', { genres: ['Rock'], preview: 'a/c' }),
+      ],
+      plays: [
+        ...repeat(0, 30, '2026-03-01T10:00:00Z'),
+        ...repeat(1, 20, '2026-04-01T10:00:00Z'),
+        ...repeat(2, 10, '2026-05-01T10:00:00Z'),
+      ],
+    })
+    const genres = buildDeck(computeStats(snap)).find((c) => c.key === 'genres')!
+    const firsts = (genres.props.genres as { tracks: { preview: string }[] }[]).map(
+      (g) => g.tracks[0].preview,
+    )
+    expect(new Set(firsts).size).toBe(firsts.length)
+  })
 })
