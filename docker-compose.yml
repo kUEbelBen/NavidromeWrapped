@@ -1,18 +1,6 @@
-# Beispiel: Navidrome und Navidrome Wrapped zusammen.
-# Läuft Navidrome bei dir schon, kopierst du nur den Block "wrapped" in deine
-# bestehende docker-compose.yml und passt die Pfade an.
+# Navidrome Wrapped – eigene Compose-Datei, getrennt von Navidrome.
+# Pfade anpassen, dann: docker compose up -d
 services:
-  navidrome:
-    image: deluan/navidrome:latest
-    container_name: navidrome
-    user: "1000:1000"
-    ports:
-      - "4533:4533"
-    restart: unless-stopped
-    volumes:
-      - /pfad/zu/navidrome/data:/data
-      - /pfad/zu/musik:/music:ro
-
   wrapped:
     image: ghcr.io/kuebelben/navidrome-wrapped:latest
     container_name: wrapped
@@ -24,6 +12,14 @@ services:
       - /pfad/zu/navidrome/data:/navidrome:ro   # Navidromes Datenordner, nur lesen
       - /pfad/zu/musik:/music:ro                # Musik, nur lesen (Cover, Hörproben)
       - /pfad/zu/wrapped:/data                  # eigene Daten, vorher anlegen
+    networks: [default, navidrome]
     # environment:
     #   WRAPPED_TIMEZONE: Europe/Berlin                # Standard
     #   WRAPPED_NAVIDROME_URL: http://navidrome:4533   # Standard
+
+networks:
+  # Navidromes Netzwerk, damit die Anmeldung bei Navidrome klappt.
+  # Name nachsehen mit: docker network ls  (meist <ordner>_default)
+  navidrome:
+    name: navidrome_default
+    external: true

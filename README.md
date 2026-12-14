@@ -15,10 +15,11 @@ Ein Jahresrückblick im Stil von „Spotify Wrapped“ für deinen eigenen [Navi
 
 ## Installation
 
-Wie bei Navidrome: Einen Block in deine `docker-compose.yml` kopieren, Pfade anpassen, starten.
+Wie bei Navidrome: eine Compose-Datei anlegen, Pfade anpassen, starten. Das Wrapped bekommt dabei einen eigenen Ordner und bleibt von Navidrome getrennt.
 
-1. Diesen Block in die `docker-compose.yml` einfügen, in der auch Navidrome steht (unter `services:`), und die Pfade anpassen. Die ersten beiden Pfade sind dieselben wie bei Navidrome:
+1. Einen Ordner anlegen und darin die Datei `docker-compose.yml` mit diesem Inhalt erstellen (auch zu finden in [`docker-compose.yml`](docker-compose.yml)):
    ```yaml
+   services:
      wrapped:
        image: ghcr.io/kuebelben/navidrome-wrapped:latest
        container_name: wrapped
@@ -30,8 +31,15 @@ Wie bei Navidrome: Einen Block in deine `docker-compose.yml` kopieren, Pfade anp
          - /pfad/zu/navidrome/data:/navidrome:ro
          - /pfad/zu/musik:/music:ro
          - /pfad/zu/wrapped:/data
+       networks: [default, navidrome]
+
+   networks:
+     navidrome:
+       name: navidrome_default
+       external: true
    ```
-   Ein vollständiges Beispiel mit Navidrome steht in [`docker-compose.yml`](docker-compose.yml).
+   - Die ersten beiden Pfade sind dieselben wie bei Navidrome.
+   - `navidrome_default` ist das Netzwerk, in dem Navidrome läuft. Den Namen zeigt `docker network ls`, meist heißt es wie Navidromes Ordner mit `_default` dahinter.
 2. Den Ordner für die eigenen Daten anlegen (sonst legt Docker ihn für root an, und der Dienst darf nicht hineinschreiben):
    ```bash
    mkdir -p /pfad/zu/wrapped
@@ -61,8 +69,6 @@ Normalerweise ist nichts weiter nötig. Optional unter `environment:`:
 | `WRAPPED_TIMEZONE` | `Europe/Berlin` | Zeitzone, bestimmt Jahresanfang und -ende |
 | `WRAPPED_NAVIDROME_URL` | `http://navidrome:4533` | Adresse von Navidrome für die Anmeldung |
 | `WRAPPED_SECRET` | wird erzeugt | Schlüssel für das Anmelde-Cookie; ohne Angabe entsteht beim ersten Start einer in `/data/.secret` |
-
-Läuft Navidrome in einer anderen Compose-Datei, muss der Container zusätzlich in Navidromes Netzwerk (z. B. `navidrome_default`).
 
 Die Seite läuft über http und ist für das Heimnetz gedacht. Wer sie von außen erreichbar machen will, sollte einen https-Proxy davor setzen; das Anmelde-Cookie wird dann automatisch auf „nur über https“ gestellt.
 
