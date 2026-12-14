@@ -1,0 +1,25 @@
+[project]
+name = "wrapped"
+version = "0.1.0"
+description = "Navidrome Wrapped – Backend"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-dotenv",
+    "httpx",
+    "itsdangerous"
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx2"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["wrapped*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

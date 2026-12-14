@@ -1,0 +1,34 @@
+# Navidrome Wrapped
+#   Einstellungen:      .env neben dieser Datei (Vorlage: .env.example)
+#   Starten/neu bauen:  docker compose up -d --build
+#   Log ansehen:        docker logs -f wrapped
+services:
+  wrapped:
+    build: .
+    image: navidrome-wrapped
+    container_name: wrapped
+    # Läuft als dieser Benutzer, damit die angelegten Dateien ihm gehören
+    user: "${WRAPPED_UID:-1000}:${WRAPPED_GID:-1000}"
+    restart: unless-stopped
+    ports:
+      - "${WRAPPED_PORT:-8090}:8090"
+    environment:
+      WRAPPED_SECRET: ${WRAPPED_SECRET:?WRAPPED_SECRET fehlt in .env}
+      WRAPPED_NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
+      WRAPPED_TIMEZONE: ${WRAPPED_TIMEZONE:-Europe/Berlin}
+    volumes:
+      # Navidromes Datenordner nur lesend: navidrome.db und hochgeladene Playlist-Bilder
+      - ${NAVIDROME_DATA:?NAVIDROME_DATA fehlt in .env}:/navidrome:ro
+      # Musik nur lesend, für Cover und Hörproben
+      - ${NAVIDROME_MUSIC:?NAVIDROME_MUSIC fehlt in .env}:/music:ro
+      # eigene Daten: Schnappschüsse und Medien
+      - ${WRAPPED_DATA:?WRAPPED_DATA fehlt in .env}:/data
+    networks:
+      - default
+      - navidrome  # Login-Prüfung direkt bei Navidrome, nicht übers Internet
+
+networks:
+  navidrome:
+    # Netzwerk, in dem der Navidrome-Container läuft (docker network ls)
+    name: ${NAVIDROME_NETWORK:-navidrome_default}
+    external: true
